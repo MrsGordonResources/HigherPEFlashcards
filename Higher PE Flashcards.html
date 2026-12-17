@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Higher PE Flashcards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Schibsted+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a revision game for S5/S6 PE pupils: sporty, competitive, clear to read
+   IDEA: cards dealt onto an athletics track, with a scoreboard HUD for XP, level and streak
+   PICTURE: the big colour-coded card (blue factors, lime data, yellow planning, purple evaluating)
+   COLOUR and TYPE: track red with white lane lines, white cards; Barlow Condensed for game parts
+   LAYOUT: HUD, topic buttons, card, chunky controls, then the full list on a white panel */
+:root{color-scheme:light;
+ --bg:#b0372b;--on:#fff6f2;--onm:#ffd6cb;
+ --ink:#10201a;--mut:#5a6b63;--card:#fff;
+ --rule:#e6f0eb;--acc:#ff5a1f;--acc2:#d9400a;
+ --ok:#0f8f57;--line:#d3ddd8;
+ --fac:#4da3ff;--data:#9be22d;--plan:#ffc61a;--mre:#c39bff;--tc:var(--fac)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) repeating-linear-gradient(0deg,transparent 0 84px,rgb(255 255 255/.32) 84px 88px);color:var(--on);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:980px;margin:0 auto}
+h1{font:700 clamp(38px,6.4vw,60px)/1 "Barlow Condensed",sans-serif;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--onm);margin:0 0 18px;max-width:62ch}
+.hud{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px 18px;align-items:center;background:rgb(0 0 0/.3);border:1px solid rgb(255 255 255/.14);border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.lbl{display:block;font-size:12px;color:var(--onm)}
+.hud b{font:700 25px/1.1 "Barlow Condensed",sans-serif}
+.lvl b{color:var(--plan)}
+.xpt{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;font-size:13px;color:var(--onm);margin-bottom:5px}
+.xpt span:first-child{color:var(--on);font:700 15px "Barlow Condensed",sans-serif}
+.xpb{height:12px;border-radius:6px;background:rgb(255 255 255/.12);overflow:hidden}
+.xpb i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--plan),var(--acc));transition:width .5s}
+.stk{text-align:right}.stk b{font-size:32px;color:#ffe08a}.stk small{display:block;font-size:12px;color:var(--onm)}
+.areas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;grid-column:1/-1}
+.ar{font-size:12px;color:var(--onm)}.ar span{display:flex;justify-content:space-between;gap:6px}.ar div{height:7px;border-radius:4px;background:rgb(255 255 255/.12);margin-top:3px;overflow:hidden}.ar i{display:block;height:100%;width:0;transition:width .5s}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{font:600 18px "Barlow Condensed",sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:2px solid rgb(255 255 255/.25);background:rgb(0 0 0/.22);color:var(--on);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--plan);color:#10201a;border-color:var(--plan)}
+.chip small{opacity:.7;margin-left:4px}
+button:focus-visible,select:focus-visible,.card:focus-visible{outline:3px solid var(--plan);outline-offset:3px}
+.stage{perspective:1600px;position:relative}
+.card{position:relative;height:clamp(400px,66vh,580px);cursor:pointer;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.7,.2,1),height .3s}
+.card[data-t=DATA]{--tc:var(--data)}.card[data-t=PLAN]{--tc:var(--plan)}.card[data-t=MRE]{--tc:var(--mre)}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);color:var(--ink);border-radius:16px;
+ box-shadow:0 7px 0 rgb(0 0 0/.35),0 22px 40px -14px rgb(0 0 0/.55);padding:0 clamp(20px,4vw,40px) clamp(20px,4vw,36px);display:flex;flex-direction:column;overflow:auto;
+ background-image:linear-gradient(var(--tc) 0 58px,transparent 58px),radial-gradient(color-mix(in srgb,var(--tc) 30%,transparent) 1.3px,transparent 1.8px);background-size:auto,18px 18px}
+.face>*{position:relative}
+.face::after{content:"";position:absolute;inset:7px;border:2px solid color-mix(in srgb,var(--tc) 50%,transparent);border-radius:11px;pointer-events:none}
+.face::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgb(255 255 255/.5) 48%,transparent 61%);transform:translateX(-130%);pointer-events:none;z-index:3}
+.card:hover .front::before{transition:transform .9s;transform:translateX(130%)}
+.card.flip .back::before{animation:shine .9s .3s}
+@keyframes shine{from{transform:translateX(-130%)}to{transform:translateX(130%)}}
+.art{display:flex;align-items:center;gap:16px}
+.orb{width:88px;height:88px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 34% 28%,color-mix(in srgb,var(--tc) 30%,white),var(--tc) 70%);box-shadow:inset 0 -6px 0 rgb(0 0 0/.18),0 8px 16px -8px var(--tc)}
+.orb svg{width:48px;height:48px;stroke:#10201a;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sub2{font:700 23px/1.1 "Barlow Condensed",sans-serif;color:var(--ink)}
+.xpchip{display:inline-block;margin-top:7px;font:700 12px "Barlow Condensed",sans-serif;padding:3px 10px;border-radius:999px;background:var(--ink);color:var(--card)}.xpchip.got{background:#22c47a;color:#06251a}
+.wm{position:absolute!important;right:14px;bottom:14px;width:170px;height:170px;opacity:.08;transform:rotate(-12deg);pointer-events:none}.wm svg{width:100%;height:100%;stroke:var(--ink);fill:none;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.qs{font:600 18px/1.25 "Barlow Condensed",sans-serif;color:var(--mut);padding-bottom:10px;border-bottom:2px dashed var(--line);margin-bottom:4px}
+.tag{font:700 12px "Barlow Condensed",sans-serif;background:#10201a;color:#fff;padding:3px 10px;border-radius:999px}
+.back{transform:rotateY(180deg)}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:58px;font-size:13px;font-weight:600;color:#10201a;margin-bottom:28px;flex:none}
+.meta b{font:700 16px "Barlow Condensed",sans-serif;background:rgb(255 255 255/.6);padding:2px 8px;border-radius:6px;margin-right:4px}
+.q{font:700 clamp(27px,4.2vw,38px)/1.12 "Barlow Condensed",sans-serif;margin:auto 0;text-wrap:balance}
+.a{font-size:17px;line-height:1.55;margin:auto 0}
+.a ul{margin:.3em 0;padding-left:1.2em}.a li{margin:.15em 0}
+.a p{margin:.4em 0}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px}
+pre{background:#f1f5f3;border-left:3px solid var(--acc);padding:10px 12px;margin:.5em 0;overflow-x:auto;white-space:pre}
+code{background:#f1f5f3;padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+pre code{background:none;padding:0}
+.hint{font-size:13px;color:var(--mut);margin-top:14px}
+.bar{height:6px;background:rgb(255 255 255/.12);border-radius:3px;overflow:hidden;margin:20px 0 10px}
+.bar i{display:block;height:100%;background:#22c47a;width:0;transition:width .3s}
+.ctl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ctl2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.btn{font:600 19px "Barlow Condensed",sans-serif;min-height:50px;border-radius:12px;border:0;background:#fff;color:#10201a;box-shadow:0 4px 0 rgb(0 0 0/.4);cursor:pointer;padding:8px;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgb(0 0 0/.4)}
+.btn.main{background:var(--plan)}
+.btn.know{background:#22c47a;color:#06251a;font-size:21px}.btn.learn{background:#221c1a;color:#fff;font-size:21px}
+.status{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:14px;color:var(--onm);align-items:center}
+.status label{display:flex;gap:8px;align-items:center;cursor:pointer;min-height:44px}
+.status input{width:20px;height:20px;accent-color:var(--plan)}
+.empty{display:none;text-align:center;padding:40px 10px;color:var(--onm)}
+.pop{position:absolute;left:50%;top:38%;transform:translate(-50%,0);font:700 34px "Barlow Condensed",sans-serif;color:var(--plan);text-shadow:0 3px 0 rgb(0 0 0/.5);pointer-events:none;animation:up 1s ease-out forwards;z-index:5;white-space:nowrap}
+.pop.l{color:#fff;font-size:24px}
+@keyframes up{to{transform:translate(-50%,-80px);opacity:0}}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,calc(100% + 60px));visibility:hidden;background:var(--plan);color:#10201a;font:700 19px "Barlow Condensed",sans-serif;padding:12px 22px;border-radius:12px;box-shadow:0 6px 0 rgb(0 0 0/.4);transition:transform .3s,visibility .3s;z-index:9;max-width:90vw;text-align:center}
+.toast.on{transform:translate(-50%,0);visibility:visible}
+.list .wrap{background:var(--card);color:var(--ink);border-radius:16px;padding:clamp(18px,3vw,34px);box-shadow:0 7px 0 rgb(0 0 0/.3)}
+.list h2{font-family:"Barlow Condensed",sans-serif}.list .sub{color:var(--mut)}
+h2{font-size:26px;line-height:1.1;margin:0 0 6px}
+h3{font-size:19px;margin:28px 0 8px;color:var(--acc2)}
+details{border-bottom:1px solid var(--line);padding:10px 0}
+summary{cursor:pointer;font-weight:500;min-height:28px}
+details .a{margin-top:8px;font-size:16px}
+.tick{color:var(--ok);font-weight:700;margin-left:6px}
+footer{font-size:13px;color:var(--mut);padding-top:24px}
+.g{display:block;width:100%;max-width:470px;max-height:220px;margin:12px 0 0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+.g text{fill:currentColor;font:500 13px "Schibsted Grotesk",sans-serif}
+.g .sm{font-size:11px}.g .b{font-weight:700}.g .mono{font-family:"JetBrains Mono",monospace}
+.g .w{fill:#fff}.g .ok{fill:var(--ok)}.g .bad{fill:var(--acc2)}
+.g .bx{fill:var(--card);stroke:currentColor;stroke-width:1.5}
+.g .hl{fill:var(--acc);stroke:var(--acc)}
+.g .hl2{fill:#f6e3de;stroke:var(--acc);stroke-width:1.5}
+.g .ln{fill:none;stroke:currentColor;stroke-width:1.8}
+.g .lnh{fill:none;stroke:var(--acc);stroke-width:3}
+.g .lnw{fill:none;stroke:#fff;stroke-width:1.2}
+.g .px{fill:currentColor}.g .xs{font-size:9.5px}.g .big{font-size:20px}.g .dok{fill:var(--ok)}.g .dex{fill:#d99a1e}
+.tt{border-collapse:collapse;font-size:14px;margin-top:10px;background:var(--card)}
+.tt th,.tt td{border:1px solid var(--line);padding:3px 9px;text-align:center}
+.tt th{background:var(--acc);color:#fff;font-weight:500}
+.cap{font-size:13px;color:var(--mut);margin-top:4px}
+@media(max-width:600px){.areas{grid-template-columns:repeat(2,minmax(0,1fr))}.orb{width:70px;height:70px}.orb svg{width:38px;height:38px}.wm{width:120px;height:120px}.ctl{grid-template-columns:repeat(2,minmax(0,1fr))}.meta{margin-bottom:22px}.face{padding:0 18px 18px}.hud{grid-template-columns:minmax(0,1fr) auto}.xp{grid-column:1/-1;order:3}.areas{order:4}}
+@media(prefers-reduced-motion:reduce){.card,.toast,.face::before{transition:none!important;animation:none!important}.pop{animation:none;opacity:0}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs></svg>
+<section class="band"><div class="wrap">
+<h1>Higher PE: flashcard challenge</h1>
+<p class="sub">Flip a card, then say if you knew it. Every card you nail earns 10 XP. Clear the whole deck to reach Exam ready. Covers all five broad areas of the QS Higher PE course specification.</p>
+<div class="hud" aria-live="polite">
+ <div class="lvl"><span class="lbl">Level</span><b id="lvl">Warm-up</b></div>
+ <div class="xp"><div class="xpt"><span id="xp">0 XP</span><span id="nxt"></span></div><div class="xpb"><i id="xpf"></i></div></div>
+ <div class="stk"><span class="lbl">Streak</span><b id="stk">0</b><small id="best">best 0</small></div>
+ <div class="areas" id="areas"></div>
+</div>
+<div class="chips" id="chips" role="group" aria-label="Choose a topic"></div>
+<div class="stage" id="stage">
+ <div class="card" id="card" tabindex="0" role="button" aria-label="Flashcard: press to flip">
+  <div class="face front"><div class="wm" id="fWm" aria-hidden="true"></div><div class="meta"><span id="fTopic"></span><span id="fNum"></span></div><div class="art"><div class="orb" id="fArt" aria-hidden="true"></div><div><div class="sub2" id="fSub"></div><span class="xpchip" id="fXp"></span></div></div><div class="q" id="fQ"></div><div class="hint">Tap the card or press Space to flip</div></div>
+  <div class="face back"><div class="meta"><span id="bTopic"></span><span class="tag">Answer</span></div><div class="qs" id="bQ"></div><div class="a" id="bA"></div></div>
+ </div>
+ <div class="empty" id="empty">Deck cleared! Untick “Only cards I haven't got yet” to go again, or pick another topic.</div>
+</div>
+<div class="bar" aria-hidden="true"><i id="prog"></i></div>
+<div class="status"><span id="stat"></span><label><input type="checkbox" id="onlyLearn"> Only cards I haven't got yet</label></div>
+<div class="ctl">
+ <button class="btn" id="prev">← Previous</button>
+ <button class="btn main" id="flip">Flip</button>
+ <button class="btn" id="next">Next →</button>
+ <button class="btn" id="shuf">Shuffle</button>
+</div>
+<div class="ctl2">
+ <button class="btn learn" id="learn">✗ Not yet</button>
+ <button class="btn know" id="know">✓ Got it</button>
+</div>
+<div class="status" style="margin-top:6px"><span>Keys: ← → move, Space flip, K got it, L not yet</span><button class="btn" id="reset" style="min-height:44px;padding:6px 14px">Reset progress</button></div>
+</div></section>
+
+<section class="band list"><div class="wrap">
+<h2>All cards</h2>
+<p class="sub">Every card as a list, grouped by area and topic, for checking coverage or revising at a glance.</p>
+<div id="all"></div>
+<footer>Based on the Qualifications Scotland Higher Physical Education course specification (C856 76): factors impacting on performance; methods of collecting information; key planning information; the performance development process; and recording, monitoring and evaluating performance development. The principles of training and stages of learning cards cover standard terms the specification refers to without listing.</footer>
+</div></section>
+
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const A={FAC:"Factors impacting performance",DATA:"Collecting information",PLAN:"Planning & development",MRE:"Recording, monitoring & evaluating"};
+// ---------- graphics helpers ----------
+const t=(x,y,s,o="",a="middle")=>`<text x="${x}" y="${y}" text-anchor="${a}" dominant-baseline="central" ${o}>${s}</text>`;
+const bx=(x,y,w,h,s,on,o="")=>`<rect class="${on?"hl":"bx"}" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/>`+t(x+w/2,y+h/2,s,on?`class="w ${o}"`:`class="${o}"`);
+const ln=(d,c="ln",both)=>`<path class="${c}" d="${d}" marker-end="url(#ar)"${both?' marker-start="url(#ar)"':""}/>`;
+const sv=(vb,inner,lab)=>`<svg class="g" viewBox="${vb}" role="img" aria-label="${lab}">${inner}</svg>`;
+const tb=(head,rows,cap)=>`<table class="tt"><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>`+(cap?`<div class="cap">${cap}</div>`:"");
+const row=(labels,caps,w,hl)=>{const n=labels.length,gap=(440-n*w)/(n-1);return labels.map((s,i)=>{const x=i*(w+gap);return bx(x,14,w,42,s,i===hl||hl==="all","b")+(caps?t(x+w/2,72,caps[i],'class="sm"'):"")+(i<n-1?ln(`M${x+w+2} 35H${x+w+gap-3}`):"")}).join("")};
+const stairs=(labels,caps)=>{const n=labels.length,w=(440-(n-1)*6)/n,step=(110-40)/(n-1);return labels.map((s,i)=>{const h=40+i*step,x=i*(w+6),y=150-h;return `<rect class="${i===n-1?"hl":"hl2"}" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/>`+t(x+w/2,y+16,s,`class="b sm${i===n-1?" w":""}"`)+(caps?t(x+w/2,y+34,caps[i],`class="xs${i===n-1?" w":""}"`):"")}).join("")};
+const G={
+quad:sv("0 0 400 200",bx(8,8,186,88,"Mental",false,"b")+bx(206,8,186,88,"Emotional",false,"b")+bx(8,104,186,88,"Social",false,"b")+bx(206,104,186,88,"Physical",false,"b")+`<circle class="hl" cx="200" cy="100" r="42"/>`+t(200,100,"Performance",'class="w b sm"'),"The four factors around performance"),
+invU:sv("0 0 420 200",`<path class="ln" d="M40 170H404M40 170V14"/><path class="lnh" d="M50 160C140 160 160 32 220 32C280 32 300 160 390 160"/><path class="ln" style="stroke-dasharray:4 4" d="M220 32V170"/>`+t(46,12,"Performance",'class="sm b"',"start")+t(404,186,"Arousal →",'class="sm b"',"end")+t(220,18,"optimum",'class="sm b ok"')+t(110,112,"under-aroused",'class="sm b"')+t(330,112,"over-aroused",'class="sm b bad"'),"Inverted-U graph: performance is best at an optimum level of arousal"),
+chain:sv("0 0 440 60",row(["Anxiety ↑","Confidence ↓","Concentration ↓","Reaction slower"],null,98,0).replace(/translate/g,"")),
+rs:sv("-16 0 472 86",row(["Recognise","Regroup","Refocus"],["spot the emotion / trigger","calm down, e.g. breathe","focus on the next task"],120,"all"),"The 3 Rs: recognise, regroup, refocus"),
+par:sv("-16 0 472 86",row(["Preparation","Action","Recovery"],["stance, grip, eyes on ball","contact / execution","follow-through, back to base"],120,1),"Preparation, action and recovery phases of a skill"),
+interval:sv("0 0 420 128",[0,1,2,3,4,5].map(i=>`<rect class="hl" x="${10+i*68}" y="24" width="34" height="76" rx="3"/><rect class="bx" x="${46+i*68}" y="80" width="28" height="20" rx="3"/>`).join("")+t(27,14,"work",'class="sm b bad"')+t(60,70,"rest",'class="sm b"')+t(210,116,"e.g. 6 × 200 m sprints with 90 s rest",'class="sm b"'),"Interval training: work periods alternating with rest periods"),
+circuit:sv("0 0 420 210",`<ellipse class="ln" cx="210" cy="105" rx="130" ry="80"/>`+["Press-ups","Squats","Burpees","Plank","Step-ups","Shuttle runs"].map((s,k)=>{const a=(k*60-90)*Math.PI/180;return bx(210+150*Math.cos(a)-48,105+85*Math.sin(a)-15,96,30,s,k===0,"sm b")}).join("")+t(210,96,"6 stations",'class="b"')+t(210,116,"30 s each, move on",'class="sm"'),"Circuit training with six stations"),
+build:sv("0 0 440 154",stairs(["Shadow it","Feed","Passive D","Full game"],["no ball","partner feeds","light pressure","real pressure"]),"Gradual build-up from shadowing to full game"),
+learn:sv("0 0 440 154",stairs(["Cognitive","Associative","Autonomous"],["thinking, many errors","practising, fewer errors","automatic, consistent"]),"Three stages of learning"),
+obs:tb(["Shot","Successful","Unsuccessful"],[["Overhead clear","✓✓✓✓✓","✗✗"],["Drop shot","✓✓","✗✗✗✗✗"],["Smash","✓✓✓✓","✗"]],"Extract from a general observation schedule (badminton)"),
+wheel:(()=>{const L=["Fitness","Skills","Tactics","Concentration","Decisions","Confidence","Communication","Teamwork"],S=[8,7,5,4,6,5,7,8],cx=210,cy=118,R=86;let s=`<circle class="ln" style="stroke-width:1" cx="${cx}" cy="${cy}" r="${R/2}"/><circle class="ln" style="stroke-width:1" cx="${cx}" cy="${cy}" r="${R}"/>`;L.forEach((l,k)=>{const a1=(k*45-90-22.5)*Math.PI/180,a2=(k*45-90+22.5)*Math.PI/180,r=S[k]/10*R,am=(k*45-90)*Math.PI/180;s+=`<path class="${S[k]<6?"hl":"hl2"}" d="M${cx} ${cy}L${(cx+r*Math.cos(a1)).toFixed(1)} ${(cy+r*Math.sin(a1)).toFixed(1)}A${r} ${r} 0 0 1 ${(cx+r*Math.cos(a2)).toFixed(1)} ${(cy+r*Math.sin(a2)).toFixed(1)}Z"/>`+t((cx+(R+20)*Math.cos(am)).toFixed(1),(cy+(R+14)*Math.sin(am)).toFixed(1),l,'class="sm b"')});return sv("0 0 420 236",s,"Performance profiling wheel: shorter, darker segments show development needs")})(),
+pooch:sv("-10 0 460 86",[["P","Problems"],["O","Options"],["O","Outcomes"],["C","Choose"],["H","How successful?"]].map(([l,w],i)=>bx(i*89,6,84,44,l,i%2===0,"b big")+t(i*89+42,68,w,'class="sm b"')).join(""),"POOCH: problems, options, outcomes, choose, how successful"),
+tests:tb(["Test","Measures"],[["SCAT","competition anxiety"],["POMS","mood / emotional state"],["Léger (bleep) test","cardiorespiratory endurance"],["Cooper 12-minute run","cardiorespiratory endurance"],["Harvard step test","cardiorespiratory endurance"],["Illinois agility / T-test","agility"],["Sit and reach","flexibility"],["Stork balance","balance"],["Online reaction time test","reaction time"],["French low serve","badminton serve skill"]]),
+qq:tb(["Qualitative","Quantitative"],[["opinions, descriptions","numbers, measurements"],["subjective","objective"],["coach feedback, diary, questionnaire comments","test scores, match stats, observation schedule tallies"]]),
+rvp:sv("-16 0 472 86",row(["Reliable","Valid","Practicable"],["same conditions every time","measures what it should, right time","easy to set up and run"],128,"all"),"Reliable, valid, practicable"),
+fbtime:sv("0 0 440 112",bx(40,34,260,34,"Performance",true,"b")+`<path class="ln" style="stroke-dasharray:5 4" d="M48 24H292"/>`+t(170,14,"continuous: during",'class="sm b"')+`<path class="ln" d="M10 92H432"/>`+ln("M318 92V74")+t(318,104,"immediate",'class="sm b"')+ln("M408 92V74")+t(400,62,"delayed",'class="sm b"')+t(400,104,"e.g. video later",'class="xs"'),"Feedback timing: continuous, immediate and delayed"),
+smarter:sv("0 0 440 78",[["S","Specific"],["M","Measurable"],["A","Achievable"],["R","Recordable"],["T","Time-bound"],["E","Evaluate"],["R","Revise"]].map(([l,w],i)=>bx(i*63,4,58,44,l,i<5,"b big")+t(i*63+29,64,w,'class="xs b"')).join(""),"SMARTER goals"),
+goals:sv("0 0 440 96",ln("M10 50H430")+[[60,"Short term","next session / week"],[220,"Medium term","a few weeks"],[380,"Long term","the season"]].map(([x,a,b],i)=>`<circle class="${i===2?"hl":"hl2"}" cx="${x}" cy="50" r="10"/>`+t(x,22,a,'class="sm b"')+t(x,78,b,'class="sm"')).join(""),"Short, medium and long-term goals on a timeline"),
+pdc:sv("0 0 360 200",[["Plan",180,46],["Do",292,150],["Review",68,150]].map(([s,x,y])=>`<circle class="hl" cx="${x}" cy="${y}" r="40"/>`+t(x,y,s,'class="w b big"')).join("")+ln("M214 72L262 118")+ln("M250 150H112")+ln("M92 116L146 72"),"Performance development cycle: plan, do, review"),
+overload:sv("0 0 420 172",`<path class="ln" d="M40 150H404M40 150V14"/><path class="lnh" d="M46 140H104V120H162V100H220V80H278V62H336V46H396"/>`+t(46,12,"Workload (F, I, T)",'class="sm b"',"start")+t(404,164,"Weeks →",'class="sm b"',"end")+t(240,132,"increase demand as the body adapts",'class="sm"'),"Progressive overload shown as rising steps"),
+zone:sv("0 0 440 124",`<rect class="bx" x="20" y="44" width="240" height="36"/><rect class="dok" x="260" y="44" width="80" height="36"/><rect class="hl" x="340" y="44" width="80" height="36"/>`+t(140,62,"below 60%",'class="sm"')+t(300,62,"aerobic",'class="sm b w"')+t(380,62,"anaerobic",'class="sm b w"')+["0%|20","60%|260","80%|340","100%|420"].map(v=>{const [l,x]=v.split("|");return t(+x,94,l,'class="xs b"')}).join("")+t(220,18,"MHR = 220 − age",'class="b"')+t(220,114,"age 16: MHR 204 bpm, so aerobic zone ≈ 122–163 bpm",'class="sm"'),"Training zones as a percentage of maximum heart rate"),
+rme:sv("-16 0 472 86",row(["Record","Monitor","Evaluate"],["write it, film it","check progress during","judge the whole PDP after"],124,"all"),"Record, monitor, evaluate"),
+decide:sv("0 0 420 150",bx(140,8,140,38,"Monitoring check",true,"b")+ln("M170 46L70 102")+ln("M210 46V102")+ln("M250 46L350 102")+bx(10,104,120,36,"Maintain",false,"b")+bx(150,104,120,36,"Adapt",false,"b")+bx(290,104,120,36,"Change",false,"b"),"After monitoring: maintain, adapt or change the plan"),
+rec:tb(["Written","Digital"],[["observation schedules","video"],["mapping sheets","phone / tablet"],["disciplinary records","still photos"],["transcripts of coach feedback","voice memos"],["questionnaires, fitness test scores","digital audio recorders"]]),
+plateau:(()=>{const v=[2100,2200,2300,2380,2390,2395],x=i=>70+i*64,y=d=>160-(d-2000)*0.26;return sv("0 0 420 196",`<path class="ln" d="M56 166H404M56 166V20"/>`+[2000,2250,2500].map(d=>t(50,y(d),d,'class="xs mono"',"end")).join("")+v.map((d,i)=>t(x(i),180,"Wk "+(i+1),'class="xs b"')).join("")+`<polyline class="lnh" points="${v.map((d,i)=>x(i)+","+y(d)).join(" ")}"/>`+v.map((d,i)=>`<circle class="hl" cx="${x(i)}" cy="${y(d)}" r="5"/>`).join("")+t(330,34,"plateau",'class="sm b bad"')+t(60,10,"Cooper 12-min run (m)",'class="sm b"',"start"),"Line graph of Cooper test distance rising then levelling off")})(),
+course:tb(["Component","Marks"],[["Performance 1 (one activity)","30"],["Performance 2 (a different activity)","30"],["Question paper (2 h 30 min)","50"]],"The two performances (60 marks) are scaled to 50% of the award; the question paper is the other 50%.")
+};
+G.chain=sv("-4 0 452 60",["Anxiety ↑","Confidence ↓","Concentration ↓","Reactions slower"].map((s,i)=>bx(i*114,10,100,40,s,i===0,"sm b")+(i<3?ln(`M${i*114+102} 30H${i*114+111}`):"")).join(""),"Anxiety lowers confidence, which lowers concentration, which slows reactions");
+const fig=c=>c[4]?G[c[4]]:"";
+const C=[
+// ---------- FACTORS ----------
+["FAC","The course","How is Higher PE assessed?","<p>Two single <b>performances</b> in two different activities, each marked out of 30, plus a <b>question paper</b> worth 50 marks.</p><p>The paper has three sections: factors and broad areas, your own PDP, and a scenario.</p>","course"],
+["FAC","Overview","Name the four factors that impact on performance.","<b>Mental, emotional, social and physical.</b> Each can have a positive or negative impact on individual, team, competitive and creative performance.","quad"],
+["FAC","Linked factors","How can one factor affect another? Give an example chain.","Factors are linked: a change in one knocks on to others. For example, high <b>anxiety</b> (emotional) lowers <b>confidence</b>, which lowers <b>concentration</b> (mental), which slows <b>reaction time</b> (physical).","chain"],
+["FAC","Mental","Give three examples of mental factors.","Level of arousal, concentration, and decision making (including problem solving)."],
+["FAC","Mental","What is level of arousal and how does it affect performance?","<p>How alert and ready the performer is.</p><ul><li><b>Under-aroused</b>: flat, slow to react, low effort</li><li><b>Optimum</b>: best performance</li><li><b>Over-aroused</b>: tense muscles, anxious, rushed or poor decisions</li></ul>","invU"],
+["FAC","Mental","Explain how poor concentration could affect performance.","The performer loses focus on the right cues, so they miss information, react late and make poor decisions. E.g. a defender switches off at a corner and loses their player, who scores."],
+["FAC","Mental","Explain how decision making affects performance.","Good decisions mean choosing the right option at the right time, e.g. passing into space when a team-mate is free. Poor decisions under pressure lose possession, waste chances or give away fouls."],
+["FAC","Mental","What is mental rehearsal (imagery)?","Picturing yourself performing a skill or routine successfully in your mind before doing it. It improves concentration and confidence and lowers anxiety, e.g. visualising a free throw before taking it."],
+["FAC","Mental","How can music help mental factors?","Evocative music can get a performer “in the zone”: upbeat music raises arousal and motivation, calm music lowers it. Usually used with headphones before performing."],
+["FAC","Mental","What is positive self-talk?","Repeating short positive phrases or cue words to block negative thoughts, e.g. “high and deep” before a clear. It helps focus and confidence."],
+["FAC","Mental","How does controlled breathing help performance?","Slow, deep breaths lower heart rate and muscle tension. This reduces over-arousal and anxiety so the performer can concentrate, e.g. before a penalty."],
+["FAC","Emotional","Give examples of emotional factors.","Happiness, anger, fear and trust. Confidence and anxiety are also commonly discussed."],
+["FAC","Emotional","Explain how anger could have a negative impact.","The performer loses control: rash or late challenges, fouls, cards or a sending-off, arguing with officials, and losing focus on their role so the team is exposed."],
+["FAC","Emotional","Explain how fear could affect performance.","The performer becomes hesitant and tense: avoiding tackles or contact, not attempting difficult skills, or playing safe because of fear of failure or injury."],
+["FAC","Emotional","Explain how happiness or confidence helps performance.","A relaxed, confident performer is willing to attempt difficult skills, keeps positive body language, bounces back from mistakes and lifts team-mates."],
+["FAC","Emotional","What is aversion training?","Gradually exposing a performer to the situation that causes fear or anxiety, in a controlled way, until they cope with it, e.g. practising penalties with crowd noise played loudly."],
+["FAC","Emotional","What are the 3 Rs?","<b>Recognise</b> the emotion or trigger, <b>Regroup</b> by calming down (e.g. controlled breathing), <b>Refocus</b> on the next task. Used to control anger or anxiety during performance.","rs"],
+["FAC","Emotional","How can imagery build confidence?","The performer recalls and replays past successful performances in their mind, reminding them they can succeed before a big moment."],
+["FAC","Social","Give examples of social factors.","Team dynamics, communication, roles and responsibilities, relationships, and etiquette or cultural norms (team ethos)."],
+["FAC","Social","Why is communication important in team performance?","Clear verbal calls and non-verbal signals organise the team: calling for the ball, marking up, switching play. Poor communication leads to confusion, collisions and gaps."],
+["FAC","Social","How can team dynamics affect performance?","A cohesive team trusts each other and everyone knows their role, so they cover and support. Conflict or cliques reduce co-operation and effort."],
+["FAC","Social","What are team-building exercises?","Activities, often away from the sport, that develop trust, communication and cohesion, e.g. group problem-solving challenges."],
+["FAC","Social","What is positive reinforcement?","Praise or rewards for good behaviour and performance. It motivates performers, builds confidence and strengthens relationships within a group."],
+["FAC","Social","What is a conditioned game?","A game with altered rules to force practice of a specific skill, tactic or behaviour, e.g. three passes before a shot, or every player must call before receiving."],
+["FAC","Physical","What are the physical factors?","Fitness, skills and techniques, tactics and strategies (or composition in creative activities), and special qualities."],
+["FAC","Physical","Name aspects of fitness.","<ul><li><b>Physical</b>: cardiorespiratory endurance (CRE), speed, strength, power, flexibility, local muscular endurance</li><li><b>Skill-related</b>: agility, balance, co-ordination, reaction time</li></ul>"],
+["FAC","Physical","What is CRE and how does it affect performance?","Cardiorespiratory endurance: the ability of the heart and lungs to supply oxygen to the working muscles over a long time. Good CRE keeps work rate and decision making high late in a game."],
+["FAC","Physical","What are the features of a skilled performance?","Consistent, fluent, controlled, accurate, well timed and efficient (looks effortless), with the right choice of skill for the situation."],
+["FAC","Physical","What does PAR stand for?","<b>Preparation, Action, Recovery</b>: the three phases of a skill or technique. Breaking a skill into PAR helps observe and fix faults.","par"],
+["FAC","Physical","What is a tactic or strategy? Give an example.","A plan to use your strengths and exploit the opposition's weaknesses, e.g. a fast break in basketball, man-to-man marking, or a 1-3-1 zone defence."],
+["FAC","Physical","Name the three stages of learning.","<b>Cognitive</b> (understanding the skill, many errors), <b>associative</b> (practising, fewer errors), <b>autonomous</b> (automatic and consistent under pressure).","learn"],
+["FAC","Physical","What is fartlek training?","“Speed play”: continuous running with changes of pace and terrain, e.g. jog, sprint, stride. It develops CRE and speed and suits stop–start games."],
+["FAC","Physical","What is interval training?","Periods of work alternated with periods of rest, with a set work-to-rest ratio. It can target CRE or speed.","interval"],
+["FAC","Physical","What is circuit training?","A series of stations, each with a different exercise done for a set time or number of reps. Stations can be chosen to target specific fitness or skills.","circuit"],
+["FAC","Physical","What is conditioning?","Developing fitness inside the activity itself, e.g. game-like drills at high intensity, so skill and fitness improve together."],
+["FAC","Physical","What are repetition drills?","Practising a skill over and over in the same way to groove the technique and build consistency."],
+["FAC","Physical","What is gradual build-up?","Starting a skill in a simple, low-pressure way and adding complexity or pressure step by step. It builds confidence and is safe.","build"],
+["FAC","Physical","What are small-sided games?","Games with fewer players, e.g. 3 v 3, so each player gets more touches and decisions and practises skills under game pressure."],
+// ---------- DATA ----------
+["DATA","Model performer","How can a model performer be used?","As a motivational aid, a comparison tool to find strengths and development needs, a basis for the criteria on an observation schedule, and a source of feedback."],
+["DATA","Model performer","What are the key characteristics of a model performer?","Consistent, efficient skill execution; fitness for high-level demands; tactical or compositional awareness; emotional control; effective decision making under pressure."],
+["DATA","Recognised tests","Name recognised tests and what they measure.","Recognised tests are standardised, so results can be compared with norms and retested.","tests"],
+["DATA","Recognised tests","What is SCAT?","The Sport Competition Anxiety Test: a questionnaire that measures how anxious a performer gets before or after competition."],
+["DATA","Recognised tests","What is POMS?","The Profile of Mood States: a questionnaire that measures emotional or mental state, such as tension, anger, fatigue and vigour."],
+["DATA","Recognised tests","Describe how to carry out the Léger (bleep) test.","Run 20 m shuttles between two lines in time with beeps that get faster each level. Stop when you can no longer reach the line in time. Record the level and shuttle reached. It measures CRE."],
+["DATA","Recognised tests","Describe the Cooper 12-minute run.","Run as far as possible in 12 minutes around a measured track. The distance covered is recorded and compared with norms. It measures CRE."],
+["DATA","Analytical tools","What is the difference between a GOS and a FOS?","<ul><li><b>General observation schedule</b>: records the whole performance, e.g. success of every shot, to find broad strengths and weaknesses</li><li><b>Focused observation schedule</b>: looks closely at one skill, e.g. each phase of a serve</li></ul>","obs"],
+["DATA","Analytical tools","What is a performance profiling wheel?","The performer rates themselves (e.g. out of 10) on qualities from all four factors. Shading each segment gives a quick picture of strengths and development needs.","wheel"],
+["DATA","Analytical tools","What does POOCH stand for?","<b>P</b>roblems, <b>O</b>ptions, <b>O</b>utcomes, <b>C</b>hoose option, <b>H</b>ow successful? A step-by-step way to analyse decision making.","pooch"],
+["DATA","Analytical tools","What is a Q chart?","A chart of targeted questions that guide the analysis of a performance, e.g. “What happens when you are under pressure?”"],
+["DATA","Analytical tools","Name other analytical tools.","Graphs, tables, mind maps, apps, diary entries and questionnaires."],
+["DATA","Appropriateness","What is the difference between qualitative and quantitative information?","Using both gives a fuller picture of performance.","qq"],
+["DATA","Appropriateness","How do you make a method reliable?","Repeat it under the same conditions every time: same venue, time of day, equipment, warm-up and tester. Then results can be compared fairly.","rvp"],
+["DATA","Appropriateness","How do you make a method valid?","Make sure it measures what it claims to, collect at the right time (e.g. in a competitive game, not a drill) and use an experienced tester."],
+["DATA","Appropriateness","What makes a method practicable?","It is easy to carry out: the equipment is available, pre-test conditions can be met, it does not take too long, and the sample is big enough (important for social factors)."],
+["DATA","Appropriateness","Why collect data in a competitive situation?","It is more valid: the performer faces real opponents and pressure, so the data shows their true performance."],
+["DATA","Feedback","When can feedback be given?","<b>Continuous</b> (during performance), <b>immediate</b> (straight after), or <b>delayed</b> (later, e.g. watching video back).","fbtime"],
+["DATA","Feedback","How should a performer receive and accept feedback?","Listen and show respect, trust the source, interpret what it means, use it as motivation and act on it by making changes."],
+["DATA","Feedback","What makes feedback effective when giving it?","The right type, amount and depth for the performer: specific, positive and constructive, without overloading them."],
+// ---------- PLAN ----------
+["PLAN","Planning","Why is planning important?","To address the identified priorities, choose suitable approaches, allocate time, keep strengths going across all four factors, and tailor the plan to the performer's aims, role and the demands of the activity."],
+["PLAN","Planning","How do you identify development needs from data?","Combine qualitative and quantitative information, compare with a model performer or norms, look for patterns and trends, prioritise across the four factors and find the starting point."],
+["PLAN","Goals","What are SMARTER goals?","<b>S</b>pecific, <b>M</b>easurable, <b>A</b>chievable, <b>R</b>ecordable, <b>T</b>ime-bound, <b>E</b>valuate, <b>R</b>evise.","smarter"],
+["PLAN","Goals","What are short, medium and long-term goals?","Goals set over different timeframes, based on the data collected. Short-term goals act as stepping stones to the long-term goal and are used to monitor progress.","goals"],
+["PLAN","PDP","What is a PDP?","A personal development plan: a structured programme to improve performance. For the course you create and carry out a PDP over at least three sessions, covering at least two factors."],
+["PLAN","PDP","What are the stages of the performance development cycle?","<ul><li><b>Plan</b>: gather information, identify needs, choose approaches, set targets, write the PDP</li><li><b>Do</b>: carry out the approaches, record and monitor, adapt if needed</li><li><b>Review</b>: evaluate the PDP and decide future needs</li></ul>","pdc"],
+["PLAN","Principles of training","Name the principles of training.","Specificity, progression, overload (frequency, intensity, time), reversibility, and rest and recovery."],
+["PLAN","Principles of training","Explain progressive overload.","Gradually increasing the demand on the body, through frequency, intensity or time, as it adapts. Without it, improvement levels off.","overload"],
+["PLAN","Principles of training","What is specificity?","Training matches the demands of the activity and the performer's role, e.g. a winger does repeated sprints rather than long slow runs."],
+["PLAN","Principles of training","What is reversibility?","Fitness gains are lost if training stops or is reduced, e.g. through injury or holidays."],
+["PLAN","Principles of training","How do you work out training zones?","Maximum heart rate (MHR) = 220 − age. Aerobic training is roughly 60–80% of MHR.","zone"],
+["PLAN","Principles of training","Why is rest and recovery important?","The body adapts and repairs during rest. Too little rest leads to fatigue, poor-quality sessions and a higher risk of injury."],
+// ---------- MRE ----------
+["MRE","Recording","What do recording, monitoring and evaluating mean?","<ul><li><b>Recording</b>: keeping a permanent written, visual or audio record</li><li><b>Monitoring</b>: checking recorded information during the PDP</li><li><b>Evaluating</b>: judging the whole PDP once it is finished</li></ul>","rme"],
+["MRE","Recording","Give examples of written and digital recording methods.","Recording methods let progress be checked fairly against the starting point.","rec"],
+["MRE","Recording","Why is video useful for recording performance?","It is permanent, can be paused, slowed and replayed, compared with a model performer and shared with a coach."],
+["MRE","Monitoring","Why is monitoring important?","It shows whether the plan is working while it is happening, keeps the performer motivated, spots plateaus early, and leads to a decision about the plan."],
+["MRE","Monitoring","What decisions can follow monitoring?","Maintain the plan, adapt it, or change it.","decide"],
+["MRE","Monitoring","How can a PDP be adapted?","Change the number of reps, the length of the plan, rest time, intensity or the conditions of practice (e.g. add opposition). Reset goals if they are not being met, or were met early."],
+["MRE","Monitoring","A performer's Cooper test distance rises, then levels off. What does this show and what should they do?","They have hit a <b>plateau</b>. Apply progressive overload (increase intensity or time), vary the training method, and check they are getting enough rest.","plateau"],
+["MRE","Evaluating","What is evaluation and why is it done?","Judging how effective the whole PDP was, and how well it was carried out, once it is complete. It informs future planning."],
+["MRE","Evaluating","How could you show your PDP was effective?","Retest with the same method under the same conditions and compare with the starting data, e.g. higher test scores, more successful shots, positive feedback."],
+["MRE","Future planning","Name options for future planning.","Extend or reprioritise the focus, set new goals or interim goals, work on a different factor, adapt or learn new tactics, extend the programme, increase practice, or continue the same plan."]
+];
+const IP={trophy:"M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 2 5 4 5M16 6h4c0 3-2 5-4 5M12 13v4M8 21h8M9 17h6v4",quad:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",link:"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",brain:"M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3 3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3 3 3 0 0 1-3-3",heart:"M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z",people:"M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5.5a3 3 0 0 1 0 5.5M18 14c2 .7 3 2.8 3 6",bell:"M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12",star:"M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",watch:"M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M10 2h4M12 2v3",clip:"M8 4h8v3H8zM6 5H5v16h14V5h-1M8 11h8M8 15h5",check:"M4 6l2 2 3-3M4 12l2 2 3-3M4 18l2 2 3-3M12 7h8M12 13h8M12 19h8",chat:"M4 5h16v11H9l-5 4z",flag:"M5 21V4M5 4h12l-2 4 2 4H5",target:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01",cycle:"M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4",up:"M3 20h18M5 16l5-5 4 3 6-7M16 7h4v4",cam:"M4 8h4l2-3h4l2 3h4v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",line:"M3 3v18h18M7 15l4-4 3 3 5-6",fwd:"M5 12h14M13 6l6 6-6 6"};
+const IC={"The course":"trophy","Overview":"quad","Linked factors":"link","Mental":"brain","Emotional":"heart","Social":"people","Physical":"bell","Model performer":"star","Recognised tests":"watch","Analytical tools":"clip","Appropriateness":"check","Feedback":"chat","Planning":"flag","Goals":"target","PDP":"cycle","Principles of training":"up","Recording":"cam","Monitoring":"line","Evaluating":"star","Future planning":"fwd"};
+const icon=c=>`<svg viewBox="0 0 24 24"><path d="${IP[IC[c[1]]]}"/></svg>`;
+const $=id=>document.getElementById(id);
+let store={};try{store=JSON.parse(localStorage.getItem("hpefc")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("hpefc",JSON.stringify(store))}catch(e){}};
+const N=C.length,LV=[[0,"Warm-up"],[5,"Squad player"],[15,"Starter"],[Math.round(N*.35),"Captain"],[Math.round(N*.58),"Club champion"],[Math.round(N*.8),"International"],[N,"Exam ready"]];
+let streak=0,best=0;try{best=+localStorage.getItem("hpebest")||0}catch(e){}
+const known=()=>C.filter((_,i)=>store[i]==="k").length;
+const lvIdx=()=>{const k=known();let j=0;LV.forEach((l,x)=>{if(k>=l[0])j=x});return j};
+const col={FAC:"var(--fac)",DATA:"var(--data)",PLAN:"var(--plan)",MRE:"var(--mre)"};
+function hud(){const k=known(),j=lvIdx(),n=LV[j+1];$("lvl").textContent=LV[j][1];$("xp").textContent=k*10+" XP";$("nxt").textContent=n?"next: "+n[1]+" at "+n[0]*10+" XP":"max level reached";$("xpf").style.width=(n?(k-LV[j][0])/(n[0]-LV[j][0])*100:100)+"%";$("stk").textContent=streak;$("best").textContent="best "+best;$("areas").innerHTML=Object.keys(A).map(a=>{const t=C.filter(c=>c[0]===a).length,g=C.filter((c,i)=>c[0]===a&&store[i]==="k").length;return `<div class="ar"><span><b>${a}</b>${g}/${t}</span><div><i style="width:${g/t*100}%;background:${col[a]}"></i></div></div>`}).join("")}
+const pop=(s,k)=>{const e=document.createElement("div");e.className="pop"+(k?" l":"");e.textContent=s;$("stage").appendChild(e);setTimeout(()=>e.remove(),1000)};
+let tmr;const toast=s=>{const e=$("toast");e.textContent=s;e.classList.add("on");clearTimeout(tmr);tmr=setTimeout(()=>e.classList.remove("on"),2300)};
+let topic="ALL",order=C.map((_,i)=>i),pos=0,deck=[];
+const card=$("card");
+const fitH=()=>{card.style.height="";if(!card.classList.contains("flip"))return;const b=card.querySelector(".back"),need=b.scrollHeight+4;if(need>card.clientHeight)card.style.height=need+"px"};
+window.addEventListener("resize",fitH);
+function build(){
+ deck=order.filter(i=>(topic==="ALL"||C[i][0]===topic)&&(!$("onlyLearn").checked||store[i]!=="k"));
+ if(pos>=deck.length)pos=0;show();hud();
+}
+function show(){
+ card.classList.remove("flip");card.style.height="";
+ const none=!deck.length;$("empty").style.display=none?"block":"none";card.style.display=none?"none":"";
+ const inT=C.map((c,i)=>i).filter(i=>topic==="ALL"||C[i][0]===topic);
+ const k=inT.filter(i=>store[i]==="k").length;
+ $("prog").style.width=(inT.length?k/inT.length*100:0)+"%";
+ $("stat").textContent=k+" of "+inT.length+" marked “got it”";
+ if(none)return;
+ const i=deck[pos],c=C[i];card.dataset.t=c[0];
+ setTimeout(()=>{
+  $("fTopic").innerHTML="<b>"+c[0]+"</b> "+A[c[0]];$("bTopic").innerHTML="<b>"+c[0]+"</b> "+c[1];$("fSub").textContent=c[1];$("fArt").innerHTML=icon(c);$("fWm").innerHTML=icon(c);const x=$("fXp");x.textContent=store[i]==="k"?"✓ Collected":"+10 XP";x.className="xpchip"+(store[i]==="k"?" got":"");$("bQ").innerHTML=c[2];
+  $("fNum").textContent="#"+(pos+1)+" / "+deck.length+(fig(c)?" · diagram":"");
+  $("fQ").innerHTML=c[2];$("bA").innerHTML=c[3]+fig(c);
+ },card.classList.contains("flip")?0:0);
+}
+function chips(){
+ const t=[["ALL","All topics",C.length]].concat(Object.keys(A).map(k=>[k,A[k],C.filter(c=>c[0]===k).length]));
+ $("chips").innerHTML=t.map(([k,n,c])=>`<button class="chip" data-t="${k}" aria-pressed="${k===topic}">${n}<small>${c}</small></button>`).join("");
+}
+function list(){
+ let h="";
+ for(const k of Object.keys(A)){
+  h+=`<h3>${A[k]}</h3>`;
+  C.forEach((c,i)=>{if(c[0]===k)h+=`<details><summary>${c[2]}${store[i]==="k"?'<span class="tick">✓</span>':""}</summary><div class="a">${c[3]}${fig(c)}</div></details>`});
+ }
+ $("all").innerHTML=h;
+}
+const flip=()=>{card.classList.toggle("flip");fitH()};
+const move=d=>{if(!deck.length)return;pos=(pos+d+deck.length)%deck.length;show()};
+const mark=v=>{if(!deck.length)return;const i=deck[pos],before=lvIdx(),fresh=v==="k"&&store[i]!=="k";store[i]=v;save();
+ if(v==="k"){streak++;if(streak>best){best=streak;try{localStorage.setItem("hpebest",best)}catch(e){}}pop(fresh?"+10 XP":"✓ again")}else{streak=0;pop("Back in the deck","l")}
+ list();const was=deck.length;build();if(deck.length===was)move(1);
+ const after=lvIdx();if(after>before)toast("Level up: "+LV[after][1]+"!");else if(v==="k"&&[5,10,15,20,30,50].includes(streak))toast(streak+" in a row!")};
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;topic=b.dataset.t;pos=0;chips();build()});
+card.addEventListener("click",flip);
+$("flip").onclick=flip;$("next").onclick=()=>move(1);$("prev").onclick=()=>move(-1);
+$("shuf").onclick=()=>{for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}pos=0;build()};
+$("know").onclick=()=>mark("k");$("learn").onclick=()=>mark("l");
+$("onlyLearn").onchange=()=>{pos=0;build()};
+$("reset").onclick=()=>{store={};streak=0;save();list();build()};
+document.addEventListener("keydown",e=>{
+ if(e.target.tagName==="INPUT"||e.target.tagName==="SUMMARY")return;
+ if(e.key==="ArrowRight")move(1);else if(e.key==="ArrowLeft")move(-1);
+ else if(e.key===" "&&(e.target===document.body||e.target===card)){e.preventDefault();flip()}
+ else if(e.key==="k"||e.key==="K")mark("k");else if(e.key==="l"||e.key==="L")mark("l");
+});
+chips();list();build();
+}
+</script>
+</body>
+</html>
